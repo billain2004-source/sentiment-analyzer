@@ -1,5 +1,16 @@
 {
-  "dependencies": {
-    "express": "^5.2.1"
+  "name": "nodejs-python-ipc-sentiment",
+  "version": "1.0.0",
+  "description": "Node.js + Python IPC for Sentiment Analysis",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "keywords": ["nodejs", "python", "ipc", "sentiment-analysis", "textblob"],
+  "author": "Sai",
+  "license": "ISC",
+  "devDependencies": {
+    "nodemon": "^3.1.0"
   }
 }

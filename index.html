@@ -51,7 +51,7 @@
 </head>
 <body>
   <div class="container">
-    <h1>😊 Sentiment Analyzer</h1>
+    <h1> Sentiment Analyzer</h1>
     <p>Enter any sentence and check its sentiment</p>
     
     <input type="text" id="sentence" placeholder="Type something here..." />
@@ -67,7 +67,7 @@
       const resultDiv = document.getElementById('result');
       
       if (!text) {
-        resultDiv.innerHTML = "❌ Please enter some text!";
+        resultDiv.innerHTML = " Please enter some text!";
         return;
       }
 
@@ -90,7 +90,7 @@
           <strong>Polarity:</strong> ${data.polarity}
         `;
       } catch (err) {
-        resultDiv.innerHTML = "❌ Error: " + err.message;
+        resultDiv.innerHTML = "Error: " + err.message;
       }
     }
   </script>
