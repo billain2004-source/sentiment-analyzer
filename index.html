@@ -12,7 +12,6 @@
       text-align: center;
       padding: 50px;
     }
-    h1 { font-size: 3rem; margin-bottom: 10px; }
     .container {
       max-width: 600px;
       margin: 0 auto;
@@ -21,6 +20,7 @@
       border-radius: 20px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     }
+    h1 { font-size: 3rem; margin-bottom: 10px; }
     input {
       width: 80%;
       padding: 15px;
@@ -41,8 +41,9 @@
     button:hover { background: #ff5252; }
     #result {
       margin-top: 30px;
-      font-size: 1.5rem;
-      min-height: 100px;
+      font-size: 1.4rem;
+      text-align: left;
+      display: inline-block;
     }
     .positive { color: #4ade80; }
     .negative { color: #f87171; }
@@ -51,8 +52,8 @@
 </head>
 <body>
   <div class="container">
-    <h1> Sentiment Analyzer</h1>
-    <p>Enter any sentence and check its sentiment</p>
+    <h1>Sentiment Analyzer</h1>
+    <p>Enter any sentence and check its sentiment + entities</p>
     
     <input type="text" id="sentence" placeholder="Type something here..." />
     <br>
@@ -67,7 +68,7 @@
       const resultDiv = document.getElementById('result');
       
       if (!text) {
-        resultDiv.innerHTML = " Please enter some text!";
+        resultDiv.innerHTML = "<p style='color:yellow'>Please enter some text!</p>";
         return;
       }
 
@@ -79,18 +80,27 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text })
         });
+
         const data = await res.json();
 
         let colorClass = data.sentiment === "Positive" ? "positive" : 
                         data.sentiment === "Negative" ? "negative" : "neutral";
 
+        let entityText = "No entities detected";
+        if (data.entities && data.entities.length > 0) {
+          entityText = data.entities.map(ent => 
+            `${ent.text} - (type: ${ent.type.toLowerCase()})`
+          ).join(", ");
+        }
+
         resultDiv.innerHTML = `
-          <strong>Sentiment:</strong> 
-          <span class="${colorClass}">${data.sentiment}</span><br>
-          <strong>Polarity:</strong> ${data.polarity}
+          <strong>Sentiment:</strong> <span class="${colorClass}">${data.sentiment}</span><br>
+          <strong>Polarity:</strong> ${data.polarity}<br><br>
+          <strong>Entities:</strong> ${entityText}
         `;
+
       } catch (err) {
-        resultDiv.innerHTML = "Error: " + err.message;
+        resultDiv.innerHTML = `<p style="color:red">Error: ${err.message}</p>`;
       }
     }
   </script>

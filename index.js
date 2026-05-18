@@ -5,7 +5,7 @@ const path = require('path');
 const app = express();
 const port = 3000;
 
-app.use(express.static(__dirname));  // Serve HTML file
+app.use(express.static(__dirname));
 app.use(express.json());
 
 class PythonBridge {
@@ -13,6 +13,7 @@ class PythonBridge {
     this.pythonProcess = spawn('python', [path.join(__dirname, 'sentiment_analyzer.py')], {
       stdio: ['pipe', 'pipe', 'pipe']
     });
+
     this.buffer = '';
     this.pending = new Map();
     this.nextId = 0;
@@ -29,18 +30,33 @@ class PythonBridge {
           const handler = this.pending.get(msg.id);
           if (handler) {
             this.pending.delete(msg.id);
-            if (msg.status === 'success') handler.resolve(msg.result);
-            else handler.reject(new Error(msg.error || 'Error'));
+            if (msg.status === 'success') {
+              handler.resolve(msg.result);
+            } else {
+              handler.reject(new Error(msg.error || 'Error'));
+            }
           }
         } catch (e) {}
       }
+    });
+
+    this.pythonProcess.stderr.on('data', (data) => {
+      console.error('[Python]', data.toString().trim());
     });
   }
 
   call(method, params = {}) {
     return new Promise((resolve, reject) => {
       const id = 'req_' + (++this.nextId);
-      this.pending.set(id, { resolve, reject });
+      const timeout = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error('Timeout'));
+      }, 10000);
+
+      this.pending.set(id, {
+        resolve: (r) => { clearTimeout(timeout); resolve(r); },
+        reject: (e) => { clearTimeout(timeout); reject(e); }
+      });
 
       const payload = JSON.stringify({ id, method, params }) + '\n';
       this.pythonProcess.stdin.write(payload);
@@ -50,29 +66,17 @@ class PythonBridge {
 
 const bridge = new PythonBridge();
 
-// Wait for Python to start
-setTimeout(() => {
-  console.log(`🚀 Server running at http://localhost:${port}`);
-}, 1500);
-
-// API Route
 app.post('/analyze', async (req, res) => {
-  const { text } = req.body;
-  if (!text) return res.status(400).json({ error: "Please enter some text" });
-
   try {
-    const result = await bridge.call('analyze_sentiment', { text });
+    const { text } = req.body;
+    const result = await bridge.call('analyze_sentiment_and_entities', { text });
     res.json(result);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: error.message });
   }
 });
 
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
-
 app.listen(port, () => {
-  console.log(`✅ Website is ready! Open this link in browser:`);
-  console.log(`   http://localhost:${port}`);
+  console.log(`🚀 Server running at http://localhost:${port}`);
 });
